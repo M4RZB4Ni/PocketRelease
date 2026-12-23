@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">PocketRelease</string>
+    <string name="trail_app">PocketTrail for Android</string>
+    <string name="releases">Releases</string>
+    <string name="all_releases">All releases</string>
+    <string name="what_changed">What changed</string>
+    <string name="ask_release">Ask about this release</string>
+    <string name="handoff">Opens AI Connect in your browser. Use your own AI account with TensorPass.</string>
+    <string name="full_browser">Open in full browser</string>
+    <string name="no_tabs">Couldn’t open a browser tab. Try the full browser below.</string>
+    <string name="no_browser">No browser opened. Install or enable a browser such as Chrome, then try again.</string>
+    <string name="needs_host">Questions are unavailable in this build. You can still read the release notes offline.</string>
+    <string name="missing_notes">We couldn’t read the release notes on this device.</string>
+    <string name="release_info">%1$s  ·  %2$s</string>
+    <string name="retry">Try again</string>
 </resources>
