@@ -1,0 +1,32 @@
+# Android Studio and local Gradle state
+.idea/
+.gradle/
+.kotlin/
+*.iml
+local.properties
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Node, Vite and test output
+node_modules/
+dist/
+test-results/
+playwright-report/
+coverage/
+*.log
+
+# Local configuration, TLS, signing material
+.env*
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+keystore.properties
+.DS_Store
+Thumbs.db
