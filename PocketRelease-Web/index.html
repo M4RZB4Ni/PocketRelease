@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="color-scheme" content="light dark">
+    <title>PocketRelease</title>
+    <link rel="stylesheet" href="/src/style.css">
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <rect width="36" height="36" rx="11" fill="currentColor"/>
+        <path d="M8 24 16 11l5 8 3-5 5 10H8Z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+      <span>PocketRelease</span>
+    </header>
+    <main>
+      <section id="notes" aria-labelledby="release-title" hidden>
+        <p class="meta">PocketTrail for Android <span id="version"></span></p>
+        <h1 id="release-title"></h1>
+        <time></time>
+        <h2>What changed</h2>
+        <ul role="list"></ul>
+      </section>
+      <section id="chat" aria-label="Release assistant">
+        <p role="status">Loading release…</p>
+        <button type="button" hidden>Try again</button>
+      </section>
+      <noscript>Enable JavaScript to view the release and use AI Connect.</noscript>
+    </main>
+  </body>
+</html>

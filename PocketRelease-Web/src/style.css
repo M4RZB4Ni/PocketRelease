@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#152f2b, #e1efeb);
+  --muted: light-dark(#48655f, #a5bdb7);
+  --accent: light-dark(#075d52, #81e3c9);
+  --wash: light-dark(#dcefe9, #163d35);
+  --line: light-dark(#cfddd8, #364944);
+  background: light-dark(#f6f9f7, #101816);
+  color: var(--ink);
+  font: 100%/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  max-width: 70rem;
+  margin: auto;
+  padding: 0 clamp(1rem, 4vw, 3rem) 2rem;
+  overflow-wrap: anywhere;
+}
+header, .meta { display: flex; align-items: center; gap: .75rem; }
+header {
+  padding: 1.15rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.125rem;
+  font-weight: 720;
+  letter-spacing: -.03em;
+}
+header svg { color: #096459; }
+main { display: grid; gap: 1.5rem; padding-top: 1.5rem; }
+section { min-width: 0; }
+.meta { flex-wrap: wrap; margin: 0; font-size: .9rem; font-weight: 650; color: var(--accent); }
+#version {
+  padding: .2rem .65rem;
+  border-radius: 2rem;
+  background: var(--wash);
+  font-variant-numeric: tabular-nums;
+}
+h1 { margin: .7rem 0 .25rem; font-size: clamp(1.85rem, 4vw, 2.8rem); line-height: 1.1; letter-spacing: -.045em; }
+h2 { margin: 1.6rem 0 .25rem; font-size: 1.06rem; letter-spacing: -.015em; }
+time, .hint { font-size: .9rem; color: var(--muted); }
+ul { padding: 0; margin: 0; counter-reset: change; list-style: none; }
+li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  padding: .9rem 0;
+  counter-increment: change;
+}
+li + li { border-top: 1px solid var(--line); }
+li::before { content: counter(change, decimal-leading-zero) / ""; font: 600 .82rem/1.8 ui-monospace, monospace; color: var(--accent); }
+aiconnect-chat { display: block; width: 100%; --aic-inline-height: clamp(29rem, 68svh, 42rem); }
+.hint { margin: .8rem 0 0; }
+[role="status"] { margin-top: 0; }
+button {
+  min-height: 48px;
+  padding: .65rem 1.25rem;
+  border: 0;
+  border-radius: 2rem;
+  background: #096459;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+@media (min-width: 52rem) {
+  main { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 3rem; padding-top: 2.5rem; }
+  #notes[hidden] + #chat { grid-column: 1 / -1; }
+}
