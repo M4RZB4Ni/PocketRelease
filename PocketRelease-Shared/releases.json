@@ -1,0 +1,47 @@
+[
+  {
+    "id": "v1.2.0",
+    "date": "2026-12-16",
+    "title": "Offline field notes",
+    "changes": [
+      "Write and edit notes in airplane mode. Edits sync when your connection returns.",
+      "A pending badge marks notes waiting to sync.",
+      "Fixed a crash when signing in after a session expired."
+    ],
+    "questions": [
+      "Does this fix the login crash?",
+      "What changed in offline mode?",
+      "Can I attach photos offline?"
+    ]
+  },
+  {
+    "id": "v1.1.0",
+    "date": "2026-11-19",
+    "title": "Find a trail faster",
+    "changes": [
+      "Search saved trails by name or region.",
+      "Pin up to five trails to the top of your library.",
+      "Clearing a search now restores your previous scroll position."
+    ],
+    "questions": [
+      "How many trails can I pin?",
+      "What can I search for?",
+      "Can I search by elevation?"
+    ]
+  },
+  {
+    "id": "v1.0.0",
+    "date": "2026-10-08",
+    "title": "Your first trail log",
+    "changes": [
+      "Save a trail with a name, region and distance.",
+      "Record a dated note after each walk.",
+      "Choose miles or kilometres for distances."
+    ],
+    "questions": [
+      "What can I save about a trail?",
+      "Can I use miles?",
+      "Does it track GPS routes?"
+    ]
+  }
+]
