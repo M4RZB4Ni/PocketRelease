@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#152f2b, #e1efeb);
+  --muted: light-dark(#48655f, #a5bdb7);
+  --accent: light-dark(#075d52, #81e3c9);
+  --wash: light-dark(#dcefe9, #163d35);
+  --line: light-dark(#cfddd8, #364944);
+  background: light-dark(#f6f9f7, #101816);
+  color: var(--ink);
+  font: 100%/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  max-width: 70rem;
+  margin: auto;
+  padding: 0 clamp(1rem, 4vw, 3rem) 2rem;
+  overflow-wrap: anywhere;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.15rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.125rem;
+  font-weight: 720;
+  letter-spacing: -.03em;
+}
+header svg { color: #096459; }

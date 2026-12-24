@@ -6,8 +6,10 @@
     <meta name="referrer" content="no-referrer">
     <meta name="color-scheme" content="light dark">
     <title>PocketRelease</title>
-    <link rel="stylesheet" href="/src/style.css">
-    <script type="module" src="/src/main.ts"></script>
+    <link rel="stylesheet" href="/src/application/theme.css">
+    <link rel="stylesheet" href="/src/presentation/companion/companion.css">
+    <link rel="stylesheet" href="/src/application/infrastructure/ai-connect/chat.css">
+    <script type="module" src="/src/application/main.ts"></script>
   </head>
   <body>
     <header>
@@ -26,6 +28,7 @@
         <ul role="list"></ul>
       </section>
       <section id="chat" aria-label="Release assistant">
+        <div id="chat-widget"></div>
         <p role="status">Loading release…</p>
         <button type="button" hidden>Try again</button>
       </section>
