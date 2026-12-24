@@ -6,6 +6,10 @@ export interface Release {
   readonly questions: readonly string[];
 }
 
+export function isReleaseId(value: string): boolean {
+  return /^v\d+\.\d+\.\d+$/.test(value);
+}
+
 function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value);
@@ -15,7 +19,7 @@ function isCalendarDate(value: string): boolean {
 
 function isValid(release: Release): boolean {
   const hasText = (value: string) => value.trim().length > 0;
-  return /^v\d+\.\d+\.\d+$/.test(release.id) && isCalendarDate(release.date) &&
+  return isReleaseId(release.id) && isCalendarDate(release.date) &&
     hasText(release.title) && release.changes.length > 0 &&
     release.changes.every(hasText) && release.questions.every(hasText);
 }
