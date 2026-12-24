@@ -1,8 +1,13 @@
-import type { ChatStatus, CompanionView } from "./companion.ts";
+import type { CompanionStatus, CompanionView } from "./companion.ts";
 import type { Release } from "../../domain/model/release.ts";
 
+const catalogMessage = "Release notes are unavailable. Please try again later.";
 const messages = {
-  unavailable: "Release unavailable. Return to PocketRelease and select a release.",
+  "invalid-request": "Invalid release link. Return to PocketRelease and select a release.",
+  "release-not-found": "Release unavailable. Return to PocketRelease and select another release.",
+  "malformed-data": catalogMessage,
+  "invalid-catalog": catalogMessage,
+  "startup-failed": "Couldn’t open the companion. Please try again.",
   disabled: "Chat is unavailable on this site. You can still read all the release notes.",
   loading: "Loading AI Connect…",
   failed: "Couldn’t load AI Connect. Check your connection and try again.",
@@ -36,10 +41,10 @@ export class DomCompanionView implements CompanionView {
     this.#notes.hidden = false;
   }
 
-  showStatus(status: ChatStatus): void {
-    if (status === "unavailable") document.title = "Release unavailable · PocketRelease";
+  showStatus(status: CompanionStatus): void {
+    if (this.#notes.hidden) document.title = "Release unavailable · PocketRelease";
     this.#status.classList.toggle("hint", status === "ready");
     this.#status.textContent = status === "ready" ? this.#hint : messages[status];
-    this.#retry.hidden = status !== "failed";
+    this.#retry.hidden = status !== "failed" && status !== "startup-failed";
   }
 }

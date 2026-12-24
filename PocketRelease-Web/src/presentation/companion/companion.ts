@@ -1,33 +1,27 @@
 import { ReleaseSession, type ReleaseChat } from "../../domain/companion/release-session.ts";
+import type { ReleaseResolution } from "../../domain/companion/release-resolution.ts";
 import type { Release } from "../../domain/model/release.ts";
-import type { ReleaseRepository } from "../../domain/repository/release-repository.ts";
 
-export type ChatStatus = "unavailable" | "disabled" | "loading" | "failed" | "ready";
+export type CompanionStatus =
+  | Exclude<ReleaseResolution["kind"], "success">
+  | "disabled" | "loading" | "failed" | "ready" | "startup-failed";
 
 export interface CompanionView {
   showNotes(release: Release): void;
-  showStatus(status: ChatStatus): void;
+  showStatus(status: CompanionStatus): void;
 }
 
 export async function openCompanion(
-  ids: readonly string[],
-  repository: ReleaseRepository,
+  resolution: ReleaseResolution,
   view: CompanionView,
   chat: ReleaseChat,
 ): Promise<void> {
-  const [id] = ids;
-  if (!id || ids.length !== 1) {
-    view.showStatus("unavailable");
-    return;
-  }
-  const result = repository.load();
-  const release = result.kind === "success" ? result.catalog.find(id) : undefined;
-  if (!release) {
-    view.showStatus("unavailable");
+  if (resolution.kind !== "success") {
+    view.showStatus(resolution.kind);
     return;
   }
 
-  view.showNotes(release);
+  view.showNotes(resolution.release);
   if (!chat.available) {
     view.showStatus("disabled");
     return;
@@ -35,7 +29,7 @@ export async function openCompanion(
 
   view.showStatus("loading");
   try {
-    await chat.mount(new ReleaseSession(release));
+    await chat.mount(new ReleaseSession(resolution.release));
   } catch {
     view.showStatus("failed");
     return;

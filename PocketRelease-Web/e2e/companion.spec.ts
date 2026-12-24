@@ -46,10 +46,20 @@ test("invalid routes never initialise the SDK", async ({ page }) => {
   for (const query of ["", "?release=", "?release=unknown", "?release=v1.2.0%26next%3Dother", "?release=v1.2.0&release=v1.1.0"]) {
     await page.goto("/" + query);
     await expect(page).toHaveTitle("Release unavailable · PocketRelease");
-    await expect(page.getByRole("status")).toContainText("Release unavailable");
+    await expect(page.getByRole("status")).toContainText("Invalid release link");
+    await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
     await expect(page.locator("aiconnect-chat")).toHaveCount(0);
     expect(await page.evaluate(() => !!customElements.get("aiconnect-chat"))).toBe(false);
   }
+});
+
+test("unknown versions offer a different release without loading the widget", async ({ page }) => {
+  let version = 0;
+  while (releases.some(r => r.id === `v0.0.${version}`)) version++;
+  await page.goto(`/?release=v0.0.${version}`);
+  await expect(page.getByRole("status")).toContainText("select another release");
+  await expect(page.locator("#notes")).toBeHidden();
+  await expect(page.locator("aiconnect-chat")).toHaveCount(0);
 });
 
 test("SDK load failure keeps notes readable and offers recovery", async ({ page }) => {
