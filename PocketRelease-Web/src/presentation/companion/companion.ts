@@ -1,5 +1,6 @@
-import { ReleaseSession, type ReleaseChat } from "../../domain/companion/release-session.ts";
+import type { ReleaseChat } from "../../domain/companion/release-chat.ts";
 import type { ReleaseResolution } from "../../domain/companion/release-resolution.ts";
+import { ReleaseSession } from "../../domain/companion/release-session.ts";
 import type { Release } from "../../domain/model/release.ts";
 
 export type CompanionStatus =
@@ -14,7 +15,7 @@ export interface CompanionView {
 export async function openCompanion(
   resolution: ReleaseResolution,
   view: CompanionView,
-  chat: ReleaseChat,
+  chat?: ReleaseChat,
 ): Promise<void> {
   if (resolution.kind !== "success") {
     view.showStatus(resolution.kind);
@@ -22,17 +23,12 @@ export async function openCompanion(
   }
 
   view.showNotes(resolution.release);
-  if (!chat.available) {
+  if (!chat) {
     view.showStatus("disabled");
     return;
   }
 
   view.showStatus("loading");
-  try {
-    await chat.mount(new ReleaseSession(resolution.release));
-  } catch {
-    view.showStatus("failed");
-    return;
-  }
-  view.showStatus("ready");
+  const status = await chat.mount(new ReleaseSession(resolution.release));
+  view.showStatus(status);
 }

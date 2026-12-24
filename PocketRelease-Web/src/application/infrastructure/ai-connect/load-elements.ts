@@ -1,6 +1,8 @@
+import sdkUrl from "@tensorpass/aiconnect-elements/aiconnect-elements.js?url";
+
 export const chatTag = "aiconnect-chat";
 
-export function loadElements(url: string): Promise<void> {
+export function loadElements(): Promise<void> {
   if (customElements.get(chatTag)) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
@@ -12,7 +14,7 @@ export function loadElements(url: string): Promise<void> {
       script.remove();
       reject(new Error("Chat did not load"));
     }
-    script.src = url;
+    script.src = sdkUrl;
     script.onerror = failed;
     script.onload = () => {
       clearTimeout(timer);

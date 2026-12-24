@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import releases from "../../PocketRelease-Shared/releases.json" with { type: "json" };
-import { chatAvailable } from "../src/application/infrastructure/ai-connect/chat.ts";
+import { resolveChatConfig } from "../src/application/config/chat-config.ts";
 import type { ReleaseResolution } from "../src/domain/companion/release-resolution.ts";
 import { openCompanion, type CompanionView } from "../src/presentation/companion/companion.ts";
 
@@ -11,11 +11,10 @@ async function visit(resolution: ReleaseResolution, chat: "ready" | "failed" | "
     showNotes: release => events.push(`notes ${release.id}`),
     showStatus: status => events.push(status),
   };
-  await openCompanion(resolution, view, {
-    available: chat !== "disabled",
+  await openCompanion(resolution, view, chat === "disabled" ? undefined : {
     async mount(session) {
       events.push(`mount ${session.notes.id}`);
-      if (chat === "failed") throw new Error("SDK unavailable");
+      return chat;
     },
   });
   return events;
@@ -39,13 +38,13 @@ test("notes render first and survive disabled or failed chat", async () => {
 });
 
 test("only local development can omit HTTPS and a site key", () => {
-  const config = { hostname: "notes.example", protocol: "https:" };
-  assert.equal(chatAvailable(config), false);
-  assert.equal(chatAvailable({ ...config, siteKey: "wrong" }), false);
-  assert.equal(chatAvailable({ ...config, siteKey: " tpk_public " }), true);
-  assert.equal(chatAvailable({ ...config, protocol: "http:", siteKey: "tpk_public" }), false);
+  const host = { hostname: "notes.example", protocol: "https:" };
+  assert.equal(resolveChatConfig(host), undefined);
+  assert.equal(resolveChatConfig(host, "wrong"), undefined);
+  assert.deepEqual(resolveChatConfig(host, " tpk_public "), { siteKey: "tpk_public" });
+  assert.equal(resolveChatConfig({ ...host, protocol: "http:" }, "tpk_public"), undefined);
   for (const hostname of ["localhost", "127.0.0.1"]) {
-    assert.equal(chatAvailable({ ...config, protocol: "http:", hostname }), true);
+    assert.ok(resolveChatConfig({ protocol: "http:", hostname }));
   }
-  assert.equal(chatAvailable({ ...config, hostname: "localhost.example" }), false);
+  assert.equal(resolveChatConfig({ ...host, hostname: "localhost.example" }), undefined);
 });
