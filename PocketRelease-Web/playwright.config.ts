@@ -1,12 +1,20 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:4173";
+const servers = [
+  { name: "dev", port: 5173 },
+  { name: "preview", port: 4173 },
+];
+
 export default defineConfig({
   testDir: "./e2e",
-  use: { baseURL, viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true },
-  webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+  use: { ...devices["Pixel 7"], viewport: { width: 360, height: 800 } },
+  projects: servers.map(({ name, port }) => ({
+    name,
+    use: { baseURL: `http://127.0.0.1:${port}` },
+  })),
+  webServer: servers.map(({ name, port }) => ({
+    command: `npm run ${name} -- --host 127.0.0.1 --port ${port} --strictPort`,
     env: { POCKETRELEASE_CERT: "", POCKETRELEASE_KEY: "" },
-    url: baseURL,
-  },
+    url: `http://127.0.0.1:${port}`,
+  })),
 });
