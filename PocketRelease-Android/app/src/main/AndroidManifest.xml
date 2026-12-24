@@ -11,17 +11,25 @@
         </intent>
     </queries>
     <application
+        android:name=".application.PocketReleaseApplication"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@drawable/ic_trails"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.PocketRelease"
         android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".application.MainActivity" android:exported="false" />
+        <!-- Keep the original launcher component stable for installed applications and adb. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".application.MainActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
     </application>
 </manifest>

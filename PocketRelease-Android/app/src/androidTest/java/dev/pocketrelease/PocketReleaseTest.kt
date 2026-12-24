@@ -7,15 +7,20 @@ import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.pocketrelease.application.MainActivity
+import dev.pocketrelease.application.navigation.CompanionRoute
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -32,9 +37,17 @@ class PocketReleaseTest {
         }
     }
 
+    private fun scrollToListItem(text: String) {
+        // Asset loading happens on an IO dispatcher, outside Compose's test clock.
+        ui.waitUntil(timeoutMillis = 5_000) {
+            ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+    }
+
     private fun selectMiddleRelease() {
-        waitForText("Find a trail faster")
-        ui.onNodeWithText("Find a trail faster").performScrollTo().performClick()
+        scrollToListItem("Find a trail faster")
+        ui.onNodeWithText("Find a trail faster").performClick()
         ui.onNodeWithText("What changed").performScrollTo().assertIsDisplayed()
     }
 
@@ -44,23 +57,24 @@ class PocketReleaseTest {
         waitForText("What changed")
         ui.onNodeWithText("Pin up to five", substring = true).performScrollTo().assertIsDisplayed()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        ui.onNodeWithText("Releases").performScrollTo().assertIsDisplayed()
+        scrollToListItem("Releases")
+        ui.onNodeWithText("Releases").assertIsDisplayed()
     }
 
     @Test fun unconfiguredBuildCannotSendVisitorToAnExampleHost() {
-        assumeTrue(BuildConfig.COMPANION_ORIGIN.isEmpty())
+        assumeTrue(CompanionRoute.from(BuildConfig.COMPANION_ORIGIN) == null)
         selectMiddleRelease()
         ui.onNodeWithText("Ask about this release").performScrollTo().assertIsNotEnabled()
     }
 
     // The intents are intercepted. No external activity or wallet approval is required.
     @Test fun fullBrowserReceivesOnlyTheSelectedReleaseAndCancellationKeepsIt() {
-        assumeTrue(BuildConfig.COMPANION_ORIGIN.isNotEmpty())
+        assumeTrue(CompanionRoute.from(BuildConfig.COMPANION_ORIGIN) != null)
         assertHandoff("Open in full browser")
     }
 
     @Test fun primaryActionOpensTheConfiguredReleaseInACustomTab() {
-        assumeTrue(BuildConfig.COMPANION_ORIGIN.isNotEmpty())
+        assumeTrue(CompanionRoute.from(BuildConfig.COMPANION_ORIGIN) != null)
         assumeTrue(CustomTabsClient.getPackageName(ui.activity, listOf("com.android.chrome")) != null)
         assertHandoff("Ask about this release", customTab = true)
     }
