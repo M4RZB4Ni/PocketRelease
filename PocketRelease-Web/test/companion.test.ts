@@ -17,7 +17,7 @@ async function visit(ids: string[], options = { available: true, fail: false }) 
   const chat: ReleaseChat = {
     available: options.available,
     async mount(session) {
-      events.push(`mount ${session.id}`);
+      events.push(`mount ${session.notes.id}`);
       if (options.fail) throw new Error("SDK unavailable");
     },
   };

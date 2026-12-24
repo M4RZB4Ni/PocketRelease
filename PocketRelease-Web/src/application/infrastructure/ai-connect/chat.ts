@@ -1,7 +1,8 @@
 import type { ToolSource } from "@tensorpass/aiconnect";
-import { readNotesTool, type ReleaseChat, type ReleaseSession } from "../../../domain/companion/release-session.ts";
+import { type ReleaseChat, type ReleaseSession } from "../../../domain/companion/release-session.ts";
 import { chatTag, loadElements } from "./load-elements.ts";
-import { releaseTools } from "./tools.ts";
+import { instructionsFor } from "./instructions.ts";
+import { readNotesTool, releaseTools } from "./tools.ts";
 
 interface ChatHost {
   readonly hostname: string;
@@ -33,11 +34,11 @@ export class AiConnectChat implements ReleaseChat {
     const element = document.createElement(chatTag) as HTMLElement & { tools: ToolSource };
     const attributes = {
       variant: "inline",
-      heading: `PocketTrail ${session.id}`,
+      heading: `PocketTrail ${session.notes.id}`,
       intro: "Ask about this release",
       placeholder: "Ask about a change…",
       suggestions: JSON.stringify(session.suggestions),
-      system: session.instructions,
+      system: instructionsFor(session.notes.id),
       "tool-labels": JSON.stringify({ [readNotesTool]: "Reading release notes" }),
       "free-answers": "false",
       credit: "",

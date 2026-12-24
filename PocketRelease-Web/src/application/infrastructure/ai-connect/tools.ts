@@ -1,5 +1,7 @@
 import type { ToolSource } from "@tensorpass/aiconnect";
-import { readNotesTool, type ReleaseSession } from "../../../domain/companion/release-session.ts";
+import type { ReleaseSession } from "../../../domain/companion/release-session.ts";
+
+export const readNotesTool = "read_release_notes";
 
 function isEmptyObject(args: unknown): boolean {
   if (args === null || typeof args !== "object" || Array.isArray(args)) return false;
@@ -12,7 +14,7 @@ export function releaseTools(session: ReleaseSession): ToolSource {
     async listTools() {
       return [{
         name: readNotesTool,
-        description: `Read the complete PocketTrail ${session.id} changelog. Takes no arguments.`,
+        description: `Read the complete PocketTrail ${session.notes.id} changelog. Takes no arguments.`,
         inputSchema: { type: "object", properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
       }];
@@ -20,7 +22,7 @@ export function releaseTools(session: ReleaseSession): ToolSource {
     async callTool(requested, args) {
       if (requested !== readNotesTool) throw new Error("Unknown tool");
       if (!isEmptyObject(args)) throw new Error("Expected an empty argument object");
-      return session.readNotes();
+      return JSON.stringify(session.notes);
     },
   };
 }
