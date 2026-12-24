@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, serveCatalog, test } from "./fixtures.ts";
 import type { ToolSource } from "@tensorpass/aiconnect";
 import releases from "../../PocketRelease-Shared/releases.json" with { type: "json" };
 
@@ -12,7 +12,10 @@ test("direct links mount a new SDK chat scoped to each release in the same tab",
     const chat = page.locator("aiconnect-chat");
     await expect(page.getByRole("status")).toContainText(`Check answers against the ${release.id} notes.`);
     await expect(chat).toHaveAttribute("free-answers", "false");
-    await expect(chat.getByText(release.questions[0]!, { exact: true })).toBeVisible();
+    await expect(chat).toHaveAttribute("variant", "inline");
+    await expect(chat).toHaveAttribute("suggestions", JSON.stringify(release.questions));
+    const [suggestion] = release.questions;
+    if (suggestion) await expect(chat.getByText(suggestion, { exact: true }).first()).toBeVisible();
     await expect(chat.getByRole("button", { name: "Use TensorPass" })).toBeVisible();
     if (release.id === "v1.2.0" && testInfo.project.name === "preview") {
       await page.screenshot({ path: "test-results/companion.png", fullPage: true, scale: "css" });
@@ -62,12 +65,56 @@ test("unknown versions offer a different release without loading the widget", as
   await expect(page.locator("aiconnect-chat")).toHaveCount(0);
 });
 
+test("broken catalog records never blame the link or offer a futile retry", async ({ page }, testInfo) => {
+  for (const records of [[{ id: "v1.2.0" }], []]) {
+    await serveCatalog(page, testInfo.project.name, records);
+    await page.goto("/?release=v1.2.0");
+    await expect(page.getByRole("status")).toContainText("Release notes are unavailable");
+    await expect(page.locator("#notes")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
+    expect(await page.evaluate(() => !!customElements.get("aiconnect-chat"))).toBe(false);
+  }
+});
+
+test("a new release can open chat without suggested questions", async ({ page }, testInfo) => {
+  const release = {
+    id: "v10.22.333", title: "Test release", date: "2026-12-24", changes: ["A new trail"], questions: [],
+  };
+  await serveCatalog(page, testInfo.project.name, [release]);
+  await page.goto("/?release=" + release.id);
+  await expect(page.getByRole("heading", { name: release.title })).toBeVisible();
+  await expect(page.locator("aiconnect-chat")).toHaveAttribute("suggestions", "[]");
+  await expect(page.getByRole("button", { name: "Use TensorPass" })).toBeVisible();
+});
+
+test("an unexpected startup failure shows safe recovery without technical details", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("recovered")) return;
+    sessionStorage.setItem("recovered", "yes");
+    const original = URLSearchParams.prototype.getAll;
+    URLSearchParams.prototype.getAll = function (name) {
+      if (name === "release") throw new Error("internal error");
+      return original.call(this, name);
+    };
+  });
+  await page.goto("/?release=v1.2.0");
+  await expect(page.getByRole("status")).toHaveText("Couldn’t open the companion. Please try again.");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "Use TensorPass" })).toBeVisible();
+});
+
 test("SDK load failure keeps notes readable and offers recovery", async ({ page }) => {
   const bundle = /\/aiconnect-elements[^/]*\.js$/;
   await page.route(bundle, route => route.abort());
   await page.goto("/?release=v1.2.0");
   await expect(page.locator("#notes")).toBeVisible();
   const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await page.unroute(bundle);
+  // A downloaded script that never registers its element must also be recoverable.
+  await page.route(bundle, route => route.fulfill({ contentType: "text/javascript", body: "/* empty */" }));
+  await retry.click();
+  await expect(page.locator("#notes")).toBeVisible();
   await expect(retry).toBeVisible();
   await page.unroute(bundle);
   await retry.click();
