@@ -2,6 +2,8 @@
 
 Read the release history of PocketTrail, a fictional trail journal, on Android. Select a release and ask a question in the web companion using TensorPass AI Connect. The app can show the changelog offline.
 
+**Real Android wallet verification is pending.** The automated checks cover browser launches, the SDK's Android intent and a simulated conversation. Actual site approval, a wallet-backed answer and the return from TensorPass still need a device with a configured wallet.
+
 ## Project layout
 
 | Directory | Responsibility |
@@ -20,7 +22,20 @@ Use `main` for the integrated project. Each client builds with the shared direct
 4. The web companion accepts exactly one matching release ID. It renders notes first, then loads the bundled [AI Connect Web Component](https://tensorpass.app/docs/modules/web-components) pinned at 0.1.26. The SDK owns the connection, approval and conversation UI. Free answers are disabled.
 5. The single read-only tool takes no arguments. Its result contains only the selected ID, title, date and changes. Each release has separate instructions. This limits the evidence supplied to the model. An answer still needs to be checked against the notes.
 
-The Android module separates catalog parsing (`data`), selection and screens (`ui`), and HTTPS routing and intent handling (`browser`). The web entry point renders the page, `release.ts` selects the record, `assistant.ts` defines the tool and instructions, and `chat.ts` connects them to the SDK.
+## Architecture
+
+Both clients use the same four layers. The shared catalog and the HTTPS link are the only contracts between clients.
+
+| Layer | Android | Web |
+| --- | --- | --- |
+| Application | `PocketReleaseApplication` creates the shared repository. `MainActivity` wires the theme, ViewModel and an activity-scoped browser launcher. `application/navigation` handles the external route and HTTPS origin. | `application/main.ts` reads the URL and host configuration and wires the repository, view and AI Connect adapter. The SDK stays in application infrastructure. |
+| Presentation | `presentation/release` owns Compose screens, selection, Back and retry. | `presentation/companion` renders notes and manages loading, unavailable and retry states. |
+| Domain | `ReleaseId` validates version strings. `ReleaseCatalog` enforces unique IDs. Repository and launcher contracts use these types. | The catalog validates records. `ReleaseSession` limits the tool to one release. Repository and chat contracts are independent of the DOM and SDK. |
+| Data | The asset source reads text, the JSON parser checks field types and the repository runs both off the main thread. | The bundled repository checks the shape of the imported JSON before constructing a catalog. |
+
+Application wires the other layers. Presentation and Data can each depend on Domain and their own layer. Features in Presentation communicate through callbacks composed by Application. Domain has no dependencies on the other layers. The [Android](PocketRelease-Android/app/src/test/java/dev/pocketrelease/ArchitectureTest.kt) and [web](PocketRelease-Web/test/architecture.test.ts) unit tests check these boundaries.
+
+`ReleaseLoadResult` lives beside `ReleaseRepository` because it describes the outcome of that operation. Android distinguishes an unreadable asset from invalid notes and keeps the selected ID through a failed load. Retry ignores duplicate taps. Recreating the activity restores the selection without replaying a browser launch.
 
 ## Setup
 
@@ -34,11 +49,15 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [the latest release](http://127.0.0.1:5173/?release=v1.2.0) in a browser. The release selector is required. Local development leaves the site key blank. The SDK may display a site-key warning. Outside localhost or 127.0.0.1, the chat requires HTTPS and a host-specific [public site key](https://tensorpass.app/docs/quickstart/site-key) in `PocketRelease-Web/.env.local` as `VITE_TENSORPASS_SITE_KEY`. Rebuild after setting it. Never put provider credentials in this project.
+Open [the latest release](http://127.0.0.1:5173/?release=v1.2.0) in a browser. The release selector is required. A blank site key is expected locally. The SDK can warn about it and still offer AI Wallet and OpenRouter sign-in. Desktop Chrome offers the extension. Android Chrome offers **Use TensorPass** when local access is available.
+
+Outside localhost or 127.0.0.1, the chat requires HTTPS and a host-specific [public site key](https://tensorpass.app/docs/quickstart/site-key) in `PocketRelease-Web/.env.local` as `VITE_TENSORPASS_SITE_KEY`. Rebuild after setting it. Never put provider credentials in this project.
 
 ### Android
 
-Use Android SDK 37 with Build Tools 36.0.0 and set the SDK location in Android Studio or through `ANDROID_HOME`. The checked-in wrapper uses Gradle 9.6.0. Android Studio's daemon configuration requests JDK 25. The app targets Java 17 bytecode and supports Android 10 and later. The first sync needs access to Gradle, Google Maven, Maven Central and the configured JDK resolver if the JDK is missing.
+Install **Android SDK Platform 37.1** and Build Tools 36.0.0 in Android Studio's SDK Manager. Set the SDK location in Android Studio or through `ANDROID_HOME`. Compose 1.13.1 requires the 37.1 minor API level at compile time. The app still targets API 37 and runs on Android 10 (API 29) and later.
+
+Use JDK 17 or newer to launch the Gradle 9.6.0 wrapper. The checked-in Gradle daemon configuration requests JDK 25. The app targets Java 17 bytecode. The first sync needs access to Gradle, Google Maven, Maven Central and the configured JDK resolver if JDK 25 is missing.
 
 By default the app keeps questions disabled until an HTTPS origin is provided. For a local integration build, set `-PcompanionOrigin=https://localhost:4173`. Use a bare origin with an optional port and no credentials, path, query or fragment.
 
@@ -46,7 +65,7 @@ By default the app keeps questions disabled until an HTTPS origin is provided. F
 
 Run the following checks separately when the relevant environment is available. The commands below are a checklist. No results are implied.
 
-From `PocketRelease-Web` after installing the dependencies
+From `PocketRelease-Web` after installing the dependencies, stop any servers using ports 5173 and 4173. Playwright starts both servers itself.
 
 ```powershell
 npm.cmd run typecheck
@@ -56,7 +75,9 @@ npx.cmd playwright install chromium --only-shell
 npm.cmd run e2e
 ```
 
-Playwright uses the production preview at 127.0.0.1 on port 4173. It checks all releases in one tab, invalid links, tool output and recovery from SDK load failure. The screenshot is written to `test-results/companion.png`. Stop any other server using that port first.
+Playwright runs the same checks against Vite development (5173) and production preview (4173) in Chromium with the Pixel 7 browser profile. It checks the **Use TensorPass** control, the requested Android package, all releases in one tab, invalid links and recovery from SDK load failure. The preview screenshot goes to `test-results/companion.png`.
+
+The conversation test supplies a simulated extension provider. The real AI Connect component calls the release tool and returns the selected notes to that provider. This checks the messages passed through the SDK. It cannot verify a model's answer or an Android wallet session.
 
 From `PocketRelease-Android` without a device
 
@@ -64,7 +85,7 @@ From `PocketRelease-Android` without a device
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug
 ```
 
-Only when a dedicated device or emulator is free, run both Compose configurations. The first checks the disabled action. The second intercepts the external intents. A Custom Tabs provider is required for the tab-specific check.
+Run both Compose configurations on a dedicated device or emulator with Chrome enabled. Set `ANDROID_SERIAL` to that device's serial if multiple devices are connected. Both configurations check recreation and Back. The first checks the disabled action. The second intercepts the Custom Tab and full-browser intents. Tests specific to the other configuration are skipped by design.
 
 ```powershell
 .\gradlew.bat connectedDebugAndroidTest
@@ -78,14 +99,16 @@ Use a localhost certificate trusted by the Android browser. Keep TLS files outsi
 ```powershell
 adb reverse --no-rebind tcp:4173 tcp:4173
 .\gradlew.bat "-PcompanionOrigin=https://localhost:4173" installDebug
+adb shell am start -n dev.pocketrelease/.MainActivity
 ```
 
 Open the app and check the direct [HTTPS link](https://localhost:4173/?release=v1.2.0) in Android Chrome, the Custom Tab and the full browser separately. Remove only the forwarding rule you created with `adb reverse --remove tcp:4173` after the session.
 
-- Record Android, browser and TensorPass versions. Follow the [TensorPass mobile guide](https://tensorpass.app/docs/phones). The account owner handles any approval. Verify the actual wallet handoff and return separately from an ordinary web sign-in.
+- Record Android, browser and TensorPass versions. Follow the [TensorPass mobile guide](https://tensorpass.app/docs/phones#android). Tap **Use TensorPass**. For **Stay in Chrome**, have the owner approve the site in the wallet, return to the same Chrome tab and verify a wallet-backed answer (`host: local`). **Open it here** uses the app's own browser (`host: app`). Record the two paths separately.
+- An intent request alone, a free response, a desktop extension or a web sign-in cannot establish an Android wallet connection.
 - Check denial, cancellation, missing wallet, missing browser and reopening a link. Rotate, background and restore the app. Check that Back returns to the list.
 - Ask about the login crash in v1.2.0. The expected answer mentions an expired session. Ask about offline photo attachments. The notes do not say. Switch to v1.1.0 and confirm the answer does not use v1.2.0 data.
 
-### 55-second demo outline
+### 55-second demo outline after wallet verification
 
 Spend 10 seconds picking v1.2.0, 15 seconds opening the companion and showing the verified handoff, 15 seconds asking about the crash, 10 seconds asking about offline photos and 5 seconds returning to the same release. Keep private account information out of the recording.
