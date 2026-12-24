@@ -6,12 +6,12 @@ plugins {
 // Keep generated Java string literals safe. The route builder checks the HTTPS origin.
 val companionOrigin = providers.gradleProperty("companionOrigin").orElse("").get()
 require(companionOrigin.matches(Regex("[a-zA-Z0-9.:/-]*"))) { "Invalid companionOrigin" }
-val releaseCatalog = rootProject.file("../PocketRelease-Shared")
+val releaseCatalog = rootProject.file("../PocketRelease-Shared").absolutePath
 
 android {
     namespace = "dev.pocketrelease"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -29,8 +29,8 @@ android {
         buildConfig = true
     }
 
-    sourceSets["main"].assets.srcDir(releaseCatalog)
-    sourceSets["test"].resources.srcDir(releaseCatalog)
+    sourceSets["main"].assets.directories.add(releaseCatalog)
+    sourceSets["test"].resources.directories.add(releaseCatalog)
 
     buildTypes {
         release {
@@ -55,9 +55,11 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.savedstate)
     implementation(libs.androidx.browser)
 
+    testImplementation(libs.asm.commons)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.json)
