@@ -92,7 +92,7 @@ npx.cmd playwright install chromium --only-shell
 npm.cmd run e2e
 ```
 
-Playwright runs the same checks against Vite development (5173) and production preview (4173) in Chromium with the Pixel 7 browser profile. It checks the **Use TensorPass** control, the requested Android package, all releases in one tab, invalid links and recovery from SDK load failure. The preview screenshot goes to `test-results/companion.png`.
+Playwright runs the same checks against Vite development (5173) and production preview (4173) in Chromium with the Pixel 7 browser profile. It checks the wallet intent's destination, Android package and selected release URL. It also covers blocked device access and recovery, all releases in one tab, invalid links and recovery from SDK load failure. The preview screenshot goes to `test-results/companion.png`.
 
 The sign-in tests simulate OpenRouter authorization and key exchange in a popup and in the same tab. The conversation test supplies a simulated extension provider. The real AI Connect component calls the release tool and returns the selected notes to that provider. These tests cannot verify a live account, a model's answer or an Android wallet session.
 
@@ -123,6 +123,7 @@ Open the app and check the direct [HTTPS link](https://localhost:4173/?release=v
 
 - For OpenRouter, check that sign-in restores the same release URL and chat heading in each browser mode. The URL should no longer contain the sign-in code or state. Close the Custom Tab to return directly to the Android detail if Back navigates through sign-in history.
 - Record Android, browser and TensorPass versions. Follow the [TensorPass mobile guide](https://tensorpass.app/docs/phones#android). Tap **Use TensorPass**. For **Stay in Chrome**, have the owner approve the site in the wallet, return to the same Chrome tab and verify a wallet-backed answer (`host: local`). **Open it here** uses the app's own browser (`host: app`). Record the two paths separately.
+- If **Use TensorPass** is missing, check Chrome's site permissions for **Apps on device**. When access is blocked, the notes should remain readable. Restoring access should bring back the wallet button. If tapping it leaves you on the same page, confirm that [TensorPass](https://play.google.com/store/apps/details?id=app.tensorpass.aiwallet) is installed. An emulator without the Play Store may have no handler for either the wallet or its store listing.
 - An intent request alone, a free response, a desktop extension or a web sign-in cannot establish an Android wallet connection.
 - Check denial, cancellation, missing wallet, missing browser and reopening a link. Rotate, background and restore the app. Check that Back returns to the list.
 - In v1.3.0, ask what happens if chat fails to load. The answer should mention that the notes stay visible and **Try again** reloads the page. Ask whether conversations sync across devices. The notes do not say. Switch to v1.2.0 and ask about chat recovery again. The assistant should stick to the architecture notes and acknowledge the missing detail.
