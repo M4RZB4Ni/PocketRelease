@@ -66,6 +66,8 @@ npm.cmd run dev
 
 Open [the latest milestone](http://127.0.0.1:5173/?release=v1.3.0) in a browser. The release selector is required. A blank site key is expected locally. The SDK can warn about it and still offer AI Wallet and OpenRouter sign-in. Desktop Chrome offers the extension. Android Chrome offers **Use TensorPass** when local access is available.
 
+For OpenRouter, keep the original release tab open during sign-in. If the provider returns without the release selector, the AI Connect callback matches the pending request and sends the result to the original tab or restores its release URL. An unmatched return opens no release. Reopen the release to start again. Keep the return URL private.
+
 Outside localhost or 127.0.0.1, the chat requires HTTPS and a host-specific [public site key](https://tensorpass.app/docs/quickstart/site-key) in `PocketRelease-Web/.env.local` as `VITE_TENSORPASS_SITE_KEY`. Rebuild after setting it. Never put provider credentials in this project.
 
 ### Android
@@ -92,7 +94,7 @@ npm.cmd run e2e
 
 Playwright runs the same checks against Vite development (5173) and production preview (4173) in Chromium with the Pixel 7 browser profile. It checks the **Use TensorPass** control, the requested Android package, all releases in one tab, invalid links and recovery from SDK load failure. The preview screenshot goes to `test-results/companion.png`.
 
-The conversation test supplies a simulated extension provider. The real AI Connect component calls the release tool and returns the selected notes to that provider. This checks the messages passed through the SDK. It cannot verify a model's answer or an Android wallet session.
+The sign-in tests simulate OpenRouter authorization and key exchange in a popup and in the same tab. The conversation test supplies a simulated extension provider. The real AI Connect component calls the release tool and returns the selected notes to that provider. These tests cannot verify a live account, a model's answer or an Android wallet session.
 
 From `PocketRelease-Android` without a device
 
@@ -119,6 +121,7 @@ adb shell am start -n dev.pocketrelease/.MainActivity
 
 Open the app and check the direct [HTTPS link](https://localhost:4173/?release=v1.3.0) in Android Chrome, the Custom Tab and the full browser separately. Remove only the forwarding rule you created with `adb reverse --remove tcp:4173` after the session.
 
+- For OpenRouter, check that sign-in restores the same release URL and chat heading in each browser mode. The URL should no longer contain the sign-in code or state. Close the Custom Tab to return directly to the Android detail if Back navigates through sign-in history.
 - Record Android, browser and TensorPass versions. Follow the [TensorPass mobile guide](https://tensorpass.app/docs/phones#android). Tap **Use TensorPass**. For **Stay in Chrome**, have the owner approve the site in the wallet, return to the same Chrome tab and verify a wallet-backed answer (`host: local`). **Open it here** uses the app's own browser (`host: app`). Record the two paths separately.
 - An intent request alone, a free response, a desktop extension or a web sign-in cannot establish an Android wallet connection.
 - Check denial, cancellation, missing wallet, missing browser and reopening a link. Rotate, background and restore the app. Check that Back returns to the list.
