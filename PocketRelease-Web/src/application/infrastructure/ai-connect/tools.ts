@@ -14,7 +14,7 @@ export function releaseTools(session: ReleaseSession): ToolSource {
     async listTools() {
       return [{
         name: readNotesTool,
-        description: `Read the complete PocketTrail ${session.notes.id} changelog. Takes no arguments.`,
+        description: `Read the notes for PocketRelease milestone ${session.notes.id} only. Takes no arguments.`,
         inputSchema: { type: "object", properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
       }];

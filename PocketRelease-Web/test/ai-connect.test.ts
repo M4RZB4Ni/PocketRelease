@@ -6,14 +6,15 @@ import { releaseTools } from "../src/application/infrastructure/ai-connect/tools
 import { ReleaseSession } from "../src/domain/companion/release-session.ts";
 
 const release = {
-  id: "v1.2.0", title: "Test release", date: "2026-12-16",
+  id: "v9.8.7", title: "Test milestone", date: "2026-12-24",
   changes: ["Only this change"], questions: ["What changed?"], internal: "draft",
 };
 
-test("the system prompt stays compatible with existing inline conversation history", () => {
+test("the prompt keeps a stable conversation identity for each PocketRelease milestone", () => {
   const session = new ReleaseSession(release);
   assert.equal(instructionsFor(session.notes.id), [
-    "You explain only the PocketTrail Android release v1.2.0.",
+    "You explain only PocketRelease milestone v9.8.7, drawn from the project's Git history.",
+    "Do not assume it was published or claim a release date beyond the recorded milestone date.",
     "Call read_release_notes before answering. Use only its returned notes as evidence.",
     "Answer briefly, preserve conditions and limits, and name the version.",
     "If the notes do not cover the question, say the release notes do not say.",
@@ -42,6 +43,8 @@ test("each chat has its own instructions and returns only its selected notes", a
     const tools = releaseTools(session);
     const definitions = await tools.listTools();
     assert.equal(definitions.length, 1);
+    assert.equal(definitions[0]?.description,
+      `Read the notes for PocketRelease milestone ${session.notes.id} only. Takes no arguments.`);
     assert.equal(definitions[0]?.annotations?.readOnlyHint, true);
     assert.ok(instructionsFor(session.notes.id).includes(session.notes.id));
     const { id, title, date, changes, questions } = releases[index]!;
