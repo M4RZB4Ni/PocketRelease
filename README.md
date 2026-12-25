@@ -1,6 +1,6 @@
 # PocketRelease
 
-Read the release history of PocketTrail, a fictional trail journal, on Android. Select a release and ask a question in the web companion using TensorPass AI Connect. The app can show the changelog offline.
+PocketRelease uses its own Git history to show how the Android reader and web assistant were built. Browse development milestones offline on Android, then select a version to ask questions about its notes in the web companion using TensorPass AI Connect.
 
 **Real Android wallet verification is pending.** The automated checks cover browser launches, the SDK's Android intent and a simulated conversation. Actual site approval, a wallet-backed answer and the return from TensorPass still need a device with a configured wallet.
 
@@ -10,14 +10,29 @@ Read the release history of PocketTrail, a fictional trail journal, on Android. 
 | --- | --- |
 | [PocketRelease-Android](PocketRelease-Android/) | Kotlin, Jetpack Compose and Material 3. Open this directory in Android Studio. |
 | [PocketRelease-Web](PocketRelease-Web/) | Vite and TypeScript. Run npm commands from this directory. |
-| [PocketRelease-Shared](PocketRelease-Shared/) | One synthetic [release catalog](PocketRelease-Shared/releases.json) packaged into both clients at build time. |
+| [PocketRelease-Shared](PocketRelease-Shared/) | One curated [release catalog](PocketRelease-Shared/releases.json) packaged into both clients at build time. |
 
-Use `main` for the integrated project. Each client builds with the shared directory beside it and requires no tooling from the other client. Update the JSON once and rebuild both clients. Keep IDs stable, unique and in the form `v1.2.0`. Treat the entire catalog as public data.
+Use `main` for the integrated project. Each client builds with the shared directory beside it and requires no tooling from the other client. Treat the entire catalog as public data.
+
+## How the release history was curated
+
+The first four IDs group work from Git history by feature. Their dates reflect the commits behind each milestone. The Android reader and web assistant developed in parallel, so some milestones share a date. These IDs are independent of package versions and do not imply published GitHub releases or store builds.
+
+| Milestone | Date | Supporting commits |
+| --- | --- | --- |
+| v1.3.0 · Clearer errors and chat recovery | 2026-12-24 | [Release resolution, recovery and conversation tests](https://github.com/M4RZB4Ni/PocketRelease/compare/2003094...f0cd551) |
+| v1.2.0 · A shared architecture | 2026-12-24 | [Layered clients, injected dependencies and architecture tests](https://github.com/M4RZB4Ni/PocketRelease/compare/b706789...2003094) |
+| v1.1.0 · Ask about a release | 2026-12-23 | [Browser handoff](https://github.com/M4RZB4Ni/PocketRelease/commit/f52bc2e), [scoped tool](https://github.com/M4RZB4Ni/PocketRelease/commit/c18c559), [inline chat](https://github.com/M4RZB4Ni/PocketRelease/commit/42b77cb) and [client integration](https://github.com/M4RZB4Ni/PocketRelease/commit/cc667d9) |
+| v1.0.0 · Offline release history | 2026-12-23 | [Bundled notes](https://github.com/M4RZB4Ni/PocketRelease/commit/c9fcd1f), [saved selection](https://github.com/M4RZB4Ni/PocketRelease/commit/50f197b) and [Compose screens](https://github.com/M4RZB4Ni/PocketRelease/commit/11f0171) |
+
+To add a milestone, prepend its record to the catalog, keep existing IDs stable, use a unique ID such as `v1.4.0`, and document the supporting commits here. Rebuild both clients together. Only the selected record supplies the assistant's evidence. It cannot inspect Git history or compare versions.
+
+If you used the original demo, links for v1.0.0 through v1.2.0 now open the corresponding PocketRelease milestones. AI Connect keys conversations by the chat variant and system prompt. The new instructions keep these chats separate from saved demo conversations.
 
 ## How a question reaches the browser
 
 1. Android reads the bundled catalog on an I/O dispatcher. The ViewModel restores only the selected ID and looks up its notes again. Back returns to the list.
-2. The Android route builder accepts a configured HTTPS origin and a known ID. It creates a root URL such as `https://localhost:4173/?release=v1.2.0`. No URL, prompt, credentials or notes come from an external intent.
+2. The Android route builder accepts a configured HTTPS origin and a known ID. It creates a root URL such as `https://localhost:4173/?release=v1.3.0`. No URL, prompt, credentials or notes come from an external intent.
 3. **Ask about this release** opens a Custom Tab. **Open in full browser** is available if the tab or wallet handoff fails. Android keeps the current detail open and makes no assumption about approval.
 4. The web companion accepts exactly one matching release ID. It renders notes first, then loads the bundled [AI Connect Web Component](https://tensorpass.app/docs/modules/web-components) pinned at 0.1.26. The SDK owns the connection, approval and conversation UI. Free answers are disabled.
 5. The single read-only tool takes no arguments. Its result contains only the selected ID, title, date and changes. Each release has separate instructions. This limits the evidence supplied to the model. An answer still needs to be checked against the notes.
@@ -49,7 +64,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [the latest release](http://127.0.0.1:5173/?release=v1.2.0) in a browser. The release selector is required. A blank site key is expected locally. The SDK can warn about it and still offer AI Wallet and OpenRouter sign-in. Desktop Chrome offers the extension. Android Chrome offers **Use TensorPass** when local access is available.
+Open [the latest milestone](http://127.0.0.1:5173/?release=v1.3.0) in a browser. The release selector is required. A blank site key is expected locally. The SDK can warn about it and still offer AI Wallet and OpenRouter sign-in. Desktop Chrome offers the extension. Android Chrome offers **Use TensorPass** when local access is available.
 
 Outside localhost or 127.0.0.1, the chat requires HTTPS and a host-specific [public site key](https://tensorpass.app/docs/quickstart/site-key) in `PocketRelease-Web/.env.local` as `VITE_TENSORPASS_SITE_KEY`. Rebuild after setting it. Never put provider credentials in this project.
 
@@ -102,13 +117,13 @@ adb reverse --no-rebind tcp:4173 tcp:4173
 adb shell am start -n dev.pocketrelease/.MainActivity
 ```
 
-Open the app and check the direct [HTTPS link](https://localhost:4173/?release=v1.2.0) in Android Chrome, the Custom Tab and the full browser separately. Remove only the forwarding rule you created with `adb reverse --remove tcp:4173` after the session.
+Open the app and check the direct [HTTPS link](https://localhost:4173/?release=v1.3.0) in Android Chrome, the Custom Tab and the full browser separately. Remove only the forwarding rule you created with `adb reverse --remove tcp:4173` after the session.
 
 - Record Android, browser and TensorPass versions. Follow the [TensorPass mobile guide](https://tensorpass.app/docs/phones#android). Tap **Use TensorPass**. For **Stay in Chrome**, have the owner approve the site in the wallet, return to the same Chrome tab and verify a wallet-backed answer (`host: local`). **Open it here** uses the app's own browser (`host: app`). Record the two paths separately.
 - An intent request alone, a free response, a desktop extension or a web sign-in cannot establish an Android wallet connection.
 - Check denial, cancellation, missing wallet, missing browser and reopening a link. Rotate, background and restore the app. Check that Back returns to the list.
-- Ask about the login crash in v1.2.0. The expected answer mentions an expired session. Ask about offline photo attachments. The notes do not say. Switch to v1.1.0 and confirm the answer does not use v1.2.0 data.
+- In v1.3.0, ask what happens if chat fails to load. The answer should mention that the notes stay visible and **Try again** reloads the page. Ask whether conversations sync across devices. The notes do not say. Switch to v1.2.0 and ask about chat recovery again. The assistant should stick to the architecture notes and acknowledge the missing detail.
 
 ### 55-second demo outline after wallet verification
 
-Spend 10 seconds picking v1.2.0, 15 seconds opening the companion and showing the verified handoff, 15 seconds asking about the crash, 10 seconds asking about offline photos and 5 seconds returning to the same release. Keep private account information out of the recording.
+Spend 10 seconds picking v1.3.0, 15 seconds opening the companion and showing the verified handoff, 15 seconds asking about chat recovery, 10 seconds asking about cross-device sync and 5 seconds returning to the same release. Keep private account information out of the recording.
