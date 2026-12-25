@@ -59,7 +59,7 @@ test("the SDK sends only the selected release to a simulated provider", async ({
   }
 
   // Returning in the same tab should recover only the selected release's saved conversation.
-  const demo = "v1.2.0";
+  const demo = releases[0]!.id;
   await page.goto("/?release=" + demo);
   await expect(chat.getByText(/^Test response for /)).toHaveText([`Test response for ${demo}`]);
 });

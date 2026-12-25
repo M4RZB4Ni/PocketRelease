@@ -2,14 +2,20 @@ import { expect, serveCatalog, test } from "./fixtures.ts";
 import type { ToolSource } from "@tensorpass/aiconnect";
 import releases from "../../PocketRelease-Shared/releases.json" with { type: "json" };
 
+const latest = releases[0]!;
+const latestLink = "/?release=" + latest.id;
+
 test("direct links mount a new SDK chat scoped to each release in the same tab", async ({ page }, testInfo) => {
   const prompts = new Set<string>();
   for (const release of releases) {
     await page.goto("/?release=" + release.id);
     await expect(page).toHaveTitle(release.id + " · PocketRelease");
+    await expect(page.getByRole("banner")).toHaveText("PocketRelease");
+    await expect(page.locator("#notes .meta")).toContainText("Project milestone");
     await expect(page.getByRole("heading", { name: release.title })).toBeVisible();
     await expect(page.locator("#notes li")).toHaveText(release.changes);
     const chat = page.locator("aiconnect-chat");
+    await expect(chat).toHaveAttribute("heading", `PocketRelease ${release.id}`);
     await expect(page.getByRole("status")).toContainText(`Check answers against the ${release.id} notes.`);
     await expect(chat).toHaveAttribute("free-answers", "false");
     await expect(chat).toHaveAttribute("variant", "inline");
@@ -17,7 +23,7 @@ test("direct links mount a new SDK chat scoped to each release in the same tab",
     const [suggestion] = release.questions;
     if (suggestion) await expect(chat.getByText(suggestion, { exact: true }).first()).toBeVisible();
     await expect(chat.getByRole("button", { name: "Use TensorPass" })).toBeVisible();
-    if (release.id === "v1.2.0" && testInfo.project.name === "preview") {
+    if (release === latest && testInfo.project.name === "preview") {
       await page.screenshot({ path: "test-results/companion.png", fullPage: true, scale: "css" });
     }
     prompts.add((await chat.getAttribute("system"))!);
@@ -31,7 +37,7 @@ test("direct links mount a new SDK chat scoped to each release in the same tab",
 });
 
 test("Use TensorPass requests the Android wallet intent", async ({ page }) => {
-  await page.goto("/?release=v1.2.0");
+  await page.goto(latestLink);
   const chrome = await page.context().newCDPSession(page);
   await chrome.send("Page.enable");
   // Observe only the target package. A navigation request cannot prove wallet approval.
@@ -66,9 +72,9 @@ test("unknown versions offer a different release without loading the widget", as
 });
 
 test("broken catalog records never blame the link or offer a futile retry", async ({ page }, testInfo) => {
-  for (const records of [[{ id: "v1.2.0" }], []]) {
+  for (const records of [[{ id: latest.id }], []]) {
     await serveCatalog(page, testInfo.project.name, records);
-    await page.goto("/?release=v1.2.0");
+    await page.goto(latestLink);
     await expect(page.getByRole("status")).toContainText("Release notes are unavailable");
     await expect(page.locator("#notes")).toBeHidden();
     await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
@@ -78,7 +84,7 @@ test("broken catalog records never blame the link or offer a futile retry", asyn
 
 test("a new release can open chat without suggested questions", async ({ page }, testInfo) => {
   const release = {
-    id: "v10.22.333", title: "Test release", date: "2026-12-24", changes: ["A new trail"], questions: [],
+    id: "v10.22.333", title: "Test release", date: "2026-12-24", changes: ["Added release notes"], questions: [],
   };
   await serveCatalog(page, testInfo.project.name, [release]);
   await page.goto("/?release=" + release.id);
@@ -97,7 +103,7 @@ test("an unexpected startup failure shows safe recovery without technical detail
       return original.call(this, name);
     };
   });
-  await page.goto("/?release=v1.2.0");
+  await page.goto(latestLink);
   await expect(page.getByRole("status")).toHaveText("Couldn’t open the companion. Please try again.");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("button", { name: "Use TensorPass" })).toBeVisible();
@@ -106,7 +112,7 @@ test("an unexpected startup failure shows safe recovery without technical detail
 test("SDK load failure keeps notes readable and offers recovery", async ({ page }) => {
   const bundle = /\/aiconnect-elements[^/]*\.js$/;
   await page.route(bundle, route => route.abort());
-  await page.goto("/?release=v1.2.0");
+  await page.goto(latestLink);
   await expect(page.locator("#notes")).toBeVisible();
   const retry = page.getByRole("button", { name: "Try again" });
   await expect(retry).toBeVisible();
