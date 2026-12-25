@@ -4,14 +4,20 @@ import { openCompanion } from "../presentation/companion/companion.ts";
 import { DomCompanionView } from "../presentation/companion/companion-view.ts";
 import { resolveChatConfig } from "./config/chat-config.ts";
 import { createAiConnectChat } from "./infrastructure/ai-connect/chat.ts";
+import { resumeSignIn } from "./infrastructure/ai-connect/sign-in.ts";
 import { resolveRelease } from "./resolve-release.ts";
 
 const view = new DomCompanionView();
 
 async function start(): Promise<void> {
-  const ids = new URLSearchParams(location.search).getAll("release");
-  const resolution = resolveRelease(ids, new BundledReleaseRepository());
+  const params = new URLSearchParams(location.search);
+  const ids = params.getAll("release");
   const config = resolveChatConfig(location, import.meta.env.VITE_TENSORPASS_SITE_KEY);
+  if (config && ids.length === 0 && (params.has("code") || params.has("error"))) {
+    if (!resumeSignIn()) view.showStatus("sign-in-failed");
+    return;
+  }
+  const resolution = resolveRelease(ids, new BundledReleaseRepository());
   const host = document.querySelector<HTMLElement>("#chat-widget")!;
   const chat = config && createAiConnectChat(host, config, chatContent);
   await openCompanion(resolution, view, chat);
