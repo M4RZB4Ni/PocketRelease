@@ -78,11 +78,11 @@ private fun AppHeader() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(R.drawable.ic_trails), contentDescription = null)
+        Image(painterResource(R.drawable.ic_release_history), contentDescription = null)
         Column {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
             Text(
-                stringResource(R.string.trail_app),
+                stringResource(R.string.release_history),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
