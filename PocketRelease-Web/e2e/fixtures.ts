@@ -3,7 +3,8 @@ import { test as base, expect, type Page } from "@playwright/test";
 // Keep the real widget and the local Vite server. No test needs an external account or service.
 export const test = base.extend({
   page: async ({ page, baseURL }, use) => {
-    await page.route("**/*", route => new URL(route.request().url()).origin === baseURL
+    // Include the first navigation of sign-in popups, which page routes cannot intercept.
+    await page.context().route("**/*", route => new URL(route.request().url()).origin === baseURL
       ? route.continue()
       : route.abort());
     await use(page);
