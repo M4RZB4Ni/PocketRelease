@@ -36,19 +36,46 @@ test("direct links mount a new SDK chat scoped to each release in the same tab",
   expect(prompts.size).toBe(releases.length);
 });
 
-test("Use TensorPass requests the Android wallet intent", async ({ page }) => {
-  await page.goto(latestLink);
-  const chrome = await page.context().newCDPSession(page);
-  await chrome.send("Page.enable");
-  // Observe only the target package. A navigation request cannot prove wallet approval.
-  let requestedWallet = false;
-  chrome.on("Page.frameRequestedNavigation", ({ url }) => {
-    if (url.startsWith("intent:") && url.includes(";package=app.tensorpass.aiwallet;")) {
-      requestedWallet = true;
-    }
+// A wallet handoff leaves a pending session in its tab. Use a fresh context for each release.
+for (const { id } of releases.slice(0, 2)) {
+  test(`the Android wallet intent preserves the ${id} release URL`, async ({ page, baseURL }) => {
+    const releaseUrl = new URL("/?release=" + id, baseURL).href;
+    await page.goto(releaseUrl);
+    const chrome = await page.context().newCDPSession(page);
+    await chrome.send("Page.enable");
+    // Keep the session parameters out of assertion failures and test logs.
+    const expected = { destination: true, https: true, wallet: true, release: true };
+    let walletRequest: typeof expected | undefined;
+    chrome.on("Page.frameRequestedNavigation", ({ url }) => {
+      if (!url.startsWith("intent:")) return;
+      const intent = new URL(url);
+      const fields = intent.hash.split(";");
+      walletRequest = {
+        destination: intent.host === "tensorpass.app" && intent.pathname === "/open",
+        https: fields.includes("scheme=https"),
+        wallet: fields.includes("package=app.tensorpass.aiwallet"),
+        release: intent.searchParams.getAll("url").length === 1 && intent.searchParams.get("url") === releaseUrl,
+      };
+    });
+    await page.getByRole("button", { name: "Use TensorPass" }).click({ noWaitAfter: true });
+    await expect.poll(() => walletRequest).toEqual(expected);
   });
-  await page.getByRole("button", { name: "Use TensorPass" }).click({ noWaitAfter: true });
-  await expect.poll(() => requestedWallet).toBe(true);
+}
+
+test("blocked device access offers recovery and keeps release notes available", async ({ page, context, baseURL }) => {
+  // Grant nothing to this origin, including Chrome's loopback-network permission.
+  await context.grantPermissions([], { origin: baseURL });
+  await page.goto(latestLink);
+  const wallet = page.getByRole("button", { name: "Use TensorPass" });
+  const guidance = page.locator("aiconnect-chat").getByRole("status");
+  await expect(guidance).toContainText("Apps on device");
+  await expect(wallet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sign in with OpenRouter" })).toBeVisible();
+  await expect(page.locator("#notes li")).toHaveText(latest.changes);
+
+  await context.clearPermissions();
+  await expect(wallet).toBeVisible();
+  await expect(page).toHaveURL(latestLink);
 });
 
 test("invalid routes never initialise the SDK", async ({ page }) => {
