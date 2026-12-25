@@ -9,6 +9,7 @@ import dev.pocketrelease.domain.repository.ReleaseLoadResult.Success
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -23,20 +24,26 @@ class BundledReleaseRepositoryTest {
 
     @Test fun packagedIdsMapToTheirNotesAndRoutes() = runTest {
         val catalog = (repository { source }.load() as Success).catalog
-        assertEquals(listOf("v1.2.0", "v1.1.0", "v1.0.0"), catalog.releases.map { it.id.value })
+        val records = JSONArray(source)
+        assertEquals(records.length(), catalog.releases.size)
         val route = checkNotNull(CompanionRoute.from("https://notes.example/"))
-        for (release in catalog.releases) {
+        for ((index, release) in catalog.releases.withIndex()) {
+            val record = records.getJSONObject(index)
+            assertEquals(record.getString("id"), release.id.value)
+            assertEquals(record.getString("title"), release.title)
+            assertEquals(record.getString("date"), release.date.toString())
+            val changes = record.getJSONArray("changes")
+            assertEquals(List(changes.length(), changes::getString), release.changes)
             assertSame(release, catalog.find(release.id))
             assertEquals("https://notes.example/?release=${release.id.value}", route.urlFor(release.id).toString())
         }
-        fun changesFor(id: String): List<String> {
-            val parsed = checkNotNull(ReleaseId.parse(id))
-            return checkNotNull(catalog.find(parsed)).changes
-        }
-        assertTrue(changesFor("v1.2.0").any { "crash" in it })
-        for (id in listOf("v1.0.0", "v1.1.0")) {
-            assertTrue(changesFor(id).none { "crash" in it })
-        }
+    }
+
+    @Test fun theNotesToolBelongsToTheIntegrationMilestoneAndNotTheOfflineReader() = runTest {
+        val catalog = (repository { source }.load() as Success).catalog
+        fun changesFor(id: String) = checkNotNull(catalog.find(checkNotNull(ReleaseId.parse(id)))).changes
+        assertTrue(changesFor("v1.1.0").any { "read_release_notes" in it })
+        assertTrue(changesFor("v1.0.0").none { "read_release_notes" in it })
     }
 
     @Test fun invalidRecordsRejectTheWholeBundle() = runTest {

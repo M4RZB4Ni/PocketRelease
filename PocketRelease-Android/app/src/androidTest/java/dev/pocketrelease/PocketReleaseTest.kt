@@ -45,17 +45,19 @@ class PocketReleaseTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
     }
 
-    private fun selectMiddleRelease() {
-        scrollToListItem("Find a trail faster")
-        ui.onNodeWithText("Find a trail faster").performClick()
+    private fun selectIntegrationRelease() {
+        scrollToListItem("Ask about a release")
+        ui.onNodeWithText("Ask about a release").performClick()
         ui.onNodeWithText("What changed").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun selectionSurvivesRecreationAndSystemBackReturnsToList() {
-        selectMiddleRelease()
+        waitForText("Android and web milestones")
+        ui.onNodeWithText("PocketRelease").assertIsDisplayed()
+        selectIntegrationRelease()
         ui.activityRule.scenario.recreate()
         waitForText("What changed")
-        ui.onNodeWithText("Pin up to five", substring = true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("read_release_notes", substring = true).performScrollTo().assertIsDisplayed()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         scrollToListItem("Releases")
         ui.onNodeWithText("Releases").assertIsDisplayed()
@@ -63,7 +65,7 @@ class PocketReleaseTest {
 
     @Test fun unconfiguredBuildCannotSendVisitorToAnExampleHost() {
         assumeTrue(CompanionRoute.from(BuildConfig.COMPANION_ORIGIN) == null)
-        selectMiddleRelease()
+        selectIntegrationRelease()
         ui.onNodeWithText("Ask about this release").performScrollTo().assertIsNotEnabled()
     }
 
@@ -84,7 +86,7 @@ class PocketReleaseTest {
         try {
             Intents.intending(hasAction(Intent.ACTION_VIEW))
                 .respondWith(ActivityResult(Activity.RESULT_CANCELED, null))
-            selectMiddleRelease()
+            selectIntegrationRelease()
             ui.onNodeWithText(label).performScrollTo().performClick()
             val expected = BuildConfig.COMPANION_ORIGIN.trimEnd('/') + "/?release=v1.1.0"
             Intents.intended(hasData(expected))
@@ -92,7 +94,7 @@ class PocketReleaseTest {
                 val launch = Intents.getIntents().single { it.dataString == expected }
                 assertTrue(launch.hasExtra(CustomTabsIntent.EXTRA_SESSION))
             }
-            ui.onNodeWithText("Find a trail faster").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("Ask about a release").performScrollTo().assertIsDisplayed()
             ui.onNodeWithText("What changed").assertExists()
         } finally {
             Intents.release()

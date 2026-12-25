@@ -4,7 +4,7 @@ import { resolveRelease } from "../src/application/resolve-release.ts";
 import { BundledReleaseRepository } from "../src/data/bundled-release-repository.ts";
 
 const record = {
-  id: "v10.22.333", title: "Test", date: "2024-02-29", changes: ["Added a trail"], questions: [],
+  id: "v10.22.333", title: "Test", date: "2024-02-29", changes: ["Added release notes"], questions: [],
 };
 
 test("invalid selectors fail before accessing the catalog", () => {

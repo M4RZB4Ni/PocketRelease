@@ -1,47 +1,62 @@
 [
   {
-    "id": "v1.2.0",
-    "date": "2026-12-16",
-    "title": "Offline field notes",
+    "id": "v1.3.0",
+    "date": "2026-12-24",
+    "title": "Clearer errors and chat recovery",
     "changes": [
-      "Write and edit notes in airplane mode. Edits sync when your connection returns.",
-      "A pending badge marks notes waiting to sync.",
-      "Fixed a crash when signing in after a session expired."
+      "The web companion distinguishes an invalid link from an unknown version or a broken catalog.",
+      "If AI Connect fails to load, the notes stay visible. Try again reloads the page.",
+      "Browser tests check that reopening a release in the same tab restores its own conversation."
     ],
     "questions": [
-      "Does this fix the login crash?",
-      "What changed in offline mode?",
-      "Can I attach photos offline?"
+      "What happens if chat fails to load?",
+      "How does the companion handle a bad link?",
+      "Do conversations sync across devices?"
+    ]
+  },
+  {
+    "id": "v1.2.0",
+    "date": "2026-12-24",
+    "title": "A shared architecture",
+    "changes": [
+      "Android and Web now separate Application, Presentation, Domain and Data into four layers.",
+      "Android injects the release repository into the ViewModel and keeps browser routing in Application.",
+      "Architecture tests check both clients for dependencies that cross layer boundaries."
+    ],
+    "questions": [
+      "Which layers do both clients use?",
+      "Where does Android handle browser routing?",
+      "How are layer boundaries tested?"
     ]
   },
   {
     "id": "v1.1.0",
-    "date": "2026-11-19",
-    "title": "Find a trail faster",
+    "date": "2026-12-23",
+    "title": "Ask about a release",
     "changes": [
-      "Search saved trails by name or region.",
-      "Pin up to five trails to the top of your library.",
-      "Clearing a search now restores your previous scroll position."
+      "Android opens the selected release in a Custom Tab or the full browser using an HTTPS link.",
+      "The web companion shows the notes before loading TensorPass AI Connect and suggests questions for that release.",
+      "The read_release_notes tool takes no arguments and returns only the selected ID, title, date and changes."
     ],
     "questions": [
-      "How many trails can I pin?",
-      "What can I search for?",
-      "Can I search by elevation?"
+      "How do I open the web companion?",
+      "What information can the AI tool read?",
+      "Can the tool select a different release?"
     ]
   },
   {
     "id": "v1.0.0",
-    "date": "2026-10-08",
-    "title": "Your first trail log",
+    "date": "2026-12-23",
+    "title": "Offline release history",
     "changes": [
-      "Save a trail with a name, region and distance.",
-      "Record a dated note after each walk.",
-      "Choose miles or kilometres for distances."
+      "PocketRelease for Android bundles the release catalog so you can read the changelog offline.",
+      "Choose a version to see its date and changes. Back returns to the release list.",
+      "Android saves the selected release ID and restores the details when the activity is recreated."
     ],
     "questions": [
-      "What can I save about a trail?",
-      "Can I use miles?",
-      "Does it track GPS routes?"
+      "Can I read the notes offline?",
+      "How do I return to the release list?",
+      "What happens when I rotate my phone?"
     ]
   }
 ]

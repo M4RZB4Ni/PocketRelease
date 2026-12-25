@@ -19,11 +19,23 @@ test("every bundled release resolves with the published fields and a unique ID",
   }
 });
 
-test("the login crash demo is backed by the published release notes", () => {
-  const demo = releases.find(r => r.id === "v1.2.0");
-  assert.ok(demo);
-  assert.match(demo.changes.join(" "), /crash.*session expired/i);
-  assert.ok(demo.questions.includes("Does this fix the login crash?"));
+test("the project history preserves the four original milestones in newest-first order", () => {
+  const milestones = [
+    ["v1.3.0", "2026-12-24", "What happens if chat fails to load?", "Try again"],
+    ["v1.2.0", "2026-12-24", "Which layers do both clients use?", "Application, Presentation, Domain and Data"],
+    ["v1.1.0", "2026-12-23", "What information can the AI tool read?", "read_release_notes"],
+    ["v1.0.0", "2026-12-23", "Can I read the notes offline?", "changelog offline"],
+  ] as const;
+  let previous = -1;
+  for (const [id, date, question, evidence] of milestones) {
+    const index = releases.findIndex(r => r.id === id);
+    assert.ok(index > previous, `Missing or out-of-order milestone ${id}`);
+    const release = releases[index]!;
+    assert.equal(release.date, date);
+    assert.ok(release.questions.includes(question));
+    assert.ok(release.changes.some(change => change.includes(evidence)));
+    previous = index;
+  }
 });
 
 test("malformed records reject the entire bundle before domain validation", () => {
