@@ -4,7 +4,7 @@ import { openCompanion } from "../presentation/companion/companion.ts";
 import { DomCompanionView } from "../presentation/companion/companion-view.ts";
 import { resolveChatConfig } from "./config/chat-config.ts";
 import { createAiConnectChat } from "./infrastructure/ai-connect/chat.ts";
-import { resumeSignIn } from "./infrastructure/ai-connect/sign-in.ts";
+import { isPendingSignIn, resumeSignIn } from "./infrastructure/ai-connect/sign-in.ts";
 import { bootstrapWallet } from "./infrastructure/ai-connect/wallet-landing.ts";
 import { resolveRelease } from "./resolve-release.ts";
 
@@ -18,9 +18,16 @@ async function start(): Promise<void> {
     view.showStatus(await bootstrapWallet(config) ? "wallet-return" : "invalid-request");
     return;
   }
-  if (config && ids.length === 0 && (params.has("code") || params.has("error"))) {
-    if (!resumeSignIn()) view.showStatus("sign-in-failed");
-    return;
+  if (params.has("code") || params.has("error") || params.has("state")) {
+    if (!config || !await isPendingSignIn(params)) {
+      history.replaceState(history.state, "", location.pathname);
+      view.showStatus("sign-in-failed");
+      return;
+    }
+    if (ids.length === 0) {
+      if (!resumeSignIn()) view.showStatus("sign-in-failed");
+      return;
+    }
   }
   const resolution = resolveRelease(ids, new BundledReleaseRepository());
   const host = document.querySelector<HTMLElement>("#chat-widget")!;
