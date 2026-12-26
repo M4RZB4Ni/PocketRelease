@@ -16,7 +16,7 @@ test("direct links mount a new SDK chat scoped to each release in the same tab",
     await expect(page.locator("#notes li")).toHaveText(release.changes);
     const chat = page.locator("aiconnect-chat");
     await expect(chat).toHaveAttribute("heading", `PocketRelease ${release.id}`);
-    await expect(page.getByRole("status")).toContainText(`Check answers against the ${release.id} notes.`);
+    await expect(page.locator('#chat > [role="status"]')).toContainText(`Check answers against the ${release.id} notes.`);
     await expect(chat).toHaveAttribute("free-answers", "false");
     await expect(chat).toHaveAttribute("variant", "inline");
     await expect(chat).toHaveAttribute("suggestions", JSON.stringify(release.questions));

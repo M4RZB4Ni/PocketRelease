@@ -74,7 +74,7 @@ Open [the latest milestone](http://127.0.0.1:5173/?release=v1.3.0) in a browser.
 
 **Android wallet binding.** On the first handoff, TensorPass can open the origin root with a one-time fragment and no release query. Serve the root directly without redirecting it. The [SDK client](PocketRelease-Web/src/application/infrastructure/ai-connect/wallet-landing.ts) consumes the fragment and attempts to resume the pending session. The landing shows no release, chat or success claim. Continue in the original release tab. Never record the fragment or share a callback URL.
 
-**OpenRouter.** Keep the original release tab open during sign-in. If the provider drops the release selector, the SDK matches the pending request and sends the result to the opener or restores the original URL in the same tab. An unmatched or ambiguous return opens no release. Reopen the release to start again.
+**OpenRouter.** Keep the original release tab open during sign-in. AI Connect sends the result to the opener or restores the initiating release in the same tab, even if the provider drops the selector or names another known release. Empty, unknown or duplicate selectors and unmatched or ambiguous results open no release. Reopen the release to start again. If the widget fails to load during sign-in, the notes stay visible and **Try again** reloads the clean release URL. Sign in again after retrying.
 
 Outside localhost or 127.0.0.1, the chat requires HTTPS and a host-specific [public site key](https://tensorpass.app/docs/quickstart/site-key) in `PocketRelease-Web/.env.local` as `VITE_TENSORPASS_SITE_KEY`. Rebuild after setting it. Never put provider credentials in this project.
 
@@ -90,16 +90,16 @@ By default the app keeps questions disabled until an HTTPS origin is provided. F
 
 ### Local results
 
-The Android run used an Android 17 emulator (API 37) with Chrome 145.0.7632.218. The browser checks used Playwright Chromium with a Pixel 7 profile. Both clients used the same four-record catalog.
+The Android run used an Android 17 emulator (API 37) with Chrome 145.0.7632.218. The latest Playwright run used installed Chrome 159 with a Pixel 7 profile and alternate local ports because the default ports were occupied. Both clients used the same four-record catalog.
 
 | Check | Result |
 | --- | --- |
 | Web, Node 24.13.1 and npm 11.8.0 | Clean `npm ci`, typecheck and production build passed. 19 of 19 unit and architecture tests passed. |
-| Chromium | 20 of 20 checks passed on Vite development and 20 of 20 on production preview. |
-| Android | 15 of 15 unit and architecture tests passed. Debug APK built. Debug lint reported 0 errors and 4 dependency update warnings for the Compose compiler plugin, both coroutine dependencies and JSON. |
+| Playwright | 28 of 28 checks passed on Vite development and 28 of 28 on production preview. |
+| Android | 15 of 15 unit and architecture tests passed. Debug APK built. Debug lint reported 0 errors and 5 dependency update warnings for ASM, the Compose compiler plugin, both coroutine dependencies and JSON. |
 | Android instrumentation | Without an origin, 2 passed and 2 configuration-specific tests skipped. With HTTPS, 3 passed and 1 skipped. Browser intents were intercepted. |
 | Android Chrome, fresh HTTPS origin | Custom Tab and full Chrome opened v1.3.0 and requested the TensorPass package with the selected URL. With the wallet absent, notes and connection options remained available. Closing the tab or leaving Chrome returned to the same Android detail. |
-| OpenRouter recovery on Android Chrome | Simulated sign-in returned without the release query. Both the forced same-tab return in a Custom Tab and the popup return in full Chrome restored v1.3.0 with chat enabled. |
+| OpenRouter recovery on Android Chrome | A simulated same-tab sign-in started on v1.3.0 and returned with v1.2.0. Chrome restored the clean v1.3.0 URL and matching chat heading with one simulated code exchange. |
 | First handoff | With a synthetic fragment, the SDK removed the fragment and attempted the local connection. The original release stayed open. No wallet completed this exchange. |
 
 **Still unverified.** TensorPass was absent, so no wallet version was available. Real approval, cancellation inside the wallet, answers in Chrome and the app's own browser, and returning from a wallet-backed session require a configured device.
