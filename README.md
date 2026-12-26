@@ -2,7 +2,13 @@
 
 PocketRelease uses its own Git history to show how the Android reader and web assistant were built. Browse development milestones offline on Android, then select a version to ask questions about its notes in the web companion using TensorPass AI Connect.
 
-**Real Android wallet verification is pending.** The automated checks cover browser launches, the SDK's Android intent and a simulated conversation. Actual site approval, a wallet-backed answer and the return from TensorPass still need a device with a configured wallet.
+**Android wallet verification is incomplete.** Custom Tabs and full Chrome opened the selected release on Android 17. Site approval, a wallet-backed answer and the return from TensorPass still need a device with the wallet installed and configured.
+
+## Reviewer quick start
+
+1. Open [PocketRelease-Android](PocketRelease-Android/) in Android Studio and run the debug app. The default build works offline and disables browser actions. Select v1.3.0, rotate the device and use Back to check selection and navigation.
+2. Follow [Web setup](#web) to open the same milestone locally. The [automated checks](#verification) run without a provider account. A live answer uses the visitor's account and may cost credits.
+3. Use [the Android integration setup](#manual-android-and-wallet-checks) for a trusted HTTPS build and the two browser actions.
 
 ## Project layout
 
@@ -27,14 +33,14 @@ The first four IDs group work from Git history by feature. Their dates reflect t
 
 To add a milestone, prepend its record to the catalog, keep existing IDs stable, use a unique ID such as `v1.4.0`, and document the supporting commits here. Rebuild both clients together. Only the selected record supplies the assistant's evidence. It cannot inspect Git history or compare versions.
 
-If you used the original demo, links for v1.0.0 through v1.2.0 now open the corresponding PocketRelease milestones. AI Connect keys conversations by the chat variant and system prompt. The new instructions keep these chats separate from saved demo conversations.
+Each milestone has its own system prompt. AI Connect also scopes saved web-account conversations to a particular sign-in. Web-account conversations saved before this security update lack that identity and start fresh on upgrade. See the [TensorPass changelog](https://tensorpass.app/docs/changelog).
 
 ## How a question reaches the browser
 
 1. Android reads the bundled catalog on an I/O dispatcher. The ViewModel restores only the selected ID and looks up its notes again. Back returns to the list.
 2. The Android route builder accepts a configured HTTPS origin and a known ID. It creates a root URL such as `https://localhost:4173/?release=v1.3.0`. No URL, prompt, credentials or notes come from an external intent.
 3. **Ask about this release** opens a Custom Tab. **Open in full browser** is available if the tab or wallet handoff fails. Android keeps the current detail open and makes no assumption about approval.
-4. The web companion accepts exactly one matching release ID. It renders notes first, then loads the bundled [AI Connect Web Component](https://tensorpass.app/docs/modules/web-components) pinned at 0.1.26. The SDK owns the connection, approval and conversation UI. Free answers are disabled.
+4. The web companion accepts exactly one matching release ID. It renders notes first, then loads the bundled [AI Connect Web Component](https://tensorpass.app/docs/modules/web-components). Both `@tensorpass/aiconnect` and `@tensorpass/aiconnect-elements` are pinned to 0.1.27 with SHA-512 integrity entries. The SDK owns the connection, approval and conversation UI. Free answers are disabled.
 5. The single read-only tool takes no arguments. Its result contains only the selected ID, title, date and changes. Each release has separate instructions. This limits the evidence supplied to the model. An answer still needs to be checked against the notes.
 
 ## Architecture
@@ -66,7 +72,9 @@ npm.cmd run dev
 
 Open [the latest milestone](http://127.0.0.1:5173/?release=v1.3.0) in a browser. The release selector is required. A blank site key is expected locally. The SDK can warn about it and still offer AI Wallet and OpenRouter sign-in. Desktop Chrome offers the extension. Android Chrome offers **Use TensorPass** when local access is available.
 
-For OpenRouter, keep the original release tab open during sign-in. If the provider returns without the release selector, the AI Connect callback matches the pending request and sends the result to the original tab or restores its release URL. An unmatched return opens no release. Reopen the release to start again. Keep the return URL private.
+**Android wallet binding.** On the first handoff, TensorPass can open the origin root with a one-time fragment and no release query. Serve the root directly without redirecting it. The [SDK client](PocketRelease-Web/src/application/infrastructure/ai-connect/wallet-landing.ts) consumes the fragment and attempts to resume the pending session. The landing shows no release, chat or success claim. Continue in the original release tab. Never record the fragment or share a callback URL.
+
+**OpenRouter.** Keep the original release tab open during sign-in. If the provider drops the release selector, the SDK matches the pending request and sends the result to the opener or restores the original URL in the same tab. An unmatched or ambiguous return opens no release. Reopen the release to start again.
 
 Outside localhost or 127.0.0.1, the chat requires HTTPS and a host-specific [public site key](https://tensorpass.app/docs/quickstart/site-key) in `PocketRelease-Web/.env.local` as `VITE_TENSORPASS_SITE_KEY`. Rebuild after setting it. Never put provider credentials in this project.
 
@@ -80,7 +88,23 @@ By default the app keeps questions disabled until an HTTPS origin is provided. F
 
 ## Verification
 
-Run the following checks separately when the relevant environment is available. The commands below are a checklist. No results are implied.
+### Local results
+
+The Android run used an Android 17 emulator (API 37) with Chrome 145.0.7632.218. The browser checks used Playwright Chromium with a Pixel 7 profile. Both clients used the same four-record catalog.
+
+| Check | Result |
+| --- | --- |
+| Web, Node 24.13.1 and npm 11.8.0 | Clean `npm ci`, typecheck and production build passed. 19 of 19 unit and architecture tests passed. |
+| Chromium | 20 of 20 checks passed on Vite development and 20 of 20 on production preview. |
+| Android | 15 of 15 unit and architecture tests passed. Debug APK built. Debug lint reported 0 errors and 4 dependency update warnings for the Compose compiler plugin, both coroutine dependencies and JSON. |
+| Android instrumentation | Without an origin, 2 passed and 2 configuration-specific tests skipped. With HTTPS, 3 passed and 1 skipped. Browser intents were intercepted. |
+| Android Chrome, fresh HTTPS origin | Custom Tab and full Chrome opened v1.3.0 and requested the TensorPass package with the selected URL. With the wallet absent, notes and connection options remained available. Closing the tab or leaving Chrome returned to the same Android detail. |
+| OpenRouter recovery on Android Chrome | Simulated sign-in returned without the release query. Both the forced same-tab return in a Custom Tab and the popup return in full Chrome restored v1.3.0 with chat enabled. |
+| First handoff | With a synthetic fragment, the SDK removed the fragment and attempted the local connection. The original release stayed open. No wallet completed this exchange. |
+
+**Still unverified.** TensorPass was absent, so no wallet version was available. Real approval, cancellation inside the wallet, answers in Chrome and the app's own browser, and returning from a wallet-backed session require a configured device.
+
+### Reproduce the checks
 
 From `PocketRelease-Web` after installing the dependencies, stop any servers using ports 5173 and 4173. Playwright starts both servers itself.
 
@@ -94,7 +118,7 @@ npm.cmd run e2e
 
 Playwright runs the same checks against Vite development (5173) and production preview (4173) in Chromium with the Pixel 7 browser profile. It checks the wallet intent's destination, Android package and selected release URL. It also covers blocked device access and recovery, all releases in one tab, invalid links and recovery from SDK load failure. The preview screenshot goes to `test-results/companion.png`.
 
-The sign-in tests simulate OpenRouter authorization and key exchange in a popup and in the same tab. The conversation test supplies a simulated extension provider. The real AI Connect component calls the release tool and returns the selected notes to that provider. These tests cannot verify a live account, a model's answer or an Android wallet session.
+The tests simulate OpenRouter sign-in in a popup and in the same tab. They also sign out on a different release and verify that the next sign-in cannot see the earlier transcript or send it to the provider. Simulated extension and in-app providers exercise the real component and scoped tool. The binding test starts a handoff, supplies a synthetic return in a second tab and intercepts the SDK's socket attempt. No live model or wallet is needed for these checks.
 
 From `PocketRelease-Android` without a device
 
@@ -111,7 +135,7 @@ Run both Compose configurations on a dedicated device or emulator with Chrome en
 
 ### Manual Android and wallet checks
 
-Use a localhost certificate trusted by the Android browser. Keep TLS files outside the repository. Set the PowerShell environment variables `POCKETRELEASE_CERT` and `POCKETRELEASE_KEY` to the certificate and key file paths. From the web directory, run `npm.cmd run preview` after a production build. In another terminal, with a single dedicated device connected, run the following from the Android directory.
+Use a localhost certificate trusted by the Android browser. Keep TLS files outside the repository. Set the PowerShell environment variables `POCKETRELEASE_CERT` and `POCKETRELEASE_KEY` to the certificate and key file paths. From the web directory, run `npm.cmd run preview` after a production build. For a first handoff, use a previously unused origin. For example, run `npm.cmd run preview -- --port 42173 --strictPort` and substitute that port for 4173 throughout the steps below. In another terminal, with a single dedicated device connected, run the following from the Android directory.
 
 ```powershell
 adb reverse --no-rebind tcp:4173 tcp:4173
@@ -125,9 +149,12 @@ Open the app and check the direct [HTTPS link](https://localhost:4173/?release=v
 - Record Android, browser and TensorPass versions. Follow the [TensorPass mobile guide](https://tensorpass.app/docs/phones#android). Tap **Use TensorPass**. For **Stay in Chrome**, have the owner approve the site in the wallet, return to the same Chrome tab and verify a wallet-backed answer (`host: local`). **Open it here** uses the app's own browser (`host: app`). Record the two paths separately.
 - If **Use TensorPass** is missing, check Chrome's site permissions for **Apps on device**. When access is blocked, the notes should remain readable. Restoring access should bring back the wallet button. If tapping it leaves you on the same page, confirm that [TensorPass](https://play.google.com/store/apps/details?id=app.tensorpass.aiwallet) is installed. An emulator without the Play Store may have no handler for either the wallet or its store listing.
 - An intent request alone, a free response, a desktop extension or a web sign-in cannot establish an Android wallet connection.
-- Check denial, cancellation, missing wallet, missing browser and reopening a link. Rotate, background and restore the app. Check that Back returns to the list.
+- Check cancellation before granting approval. Confirm that leaving the browser preserves the selected release and that reopening the link works. Check missing-wallet and missing-browser recovery separately. Rotate, background and restore the app. Check that Back returns to the list.
 - In v1.3.0, ask what happens if chat fails to load. The answer should mention that the notes stay visible and **Try again** reloads the page. Ask whether conversations sync across devices. The notes do not say. Switch to v1.2.0 and ask about chat recovery again. The assistant should stick to the architecture notes and acknowledge the missing detail.
 
-### 55-second demo outline after wallet verification
+### Reviewer demo
 
-Spend 10 seconds picking v1.3.0, 15 seconds opening the companion and showing the verified handoff, 15 seconds asking about chat recovery, 10 seconds asking about cross-device sync and 5 seconds returning to the same release. Keep private account information out of the recording.
+1. Select v1.3.0 offline. Rotate and show that the same notes stay open.
+2. Open the Custom Tab. Show the matching version and the two account options. If using a live wallet, choose **Stay in Chrome** and approve privately.
+3. With a connected account, ask about chat recovery and cross-device sync. Compare both answers with the visible notes. Identify the actual provider used. Without an account, show the automated release-isolation test and label the provider as simulated.
+4. Close the browser and show the original Android detail. Keep credentials, account details and sign-in URLs out of recordings.
