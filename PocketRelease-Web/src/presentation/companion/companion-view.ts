@@ -9,6 +9,7 @@ const messages = {
   "invalid-catalog": catalogMessage,
   "startup-failed": "Couldn’t open the companion. Please try again.",
   "sign-in-failed": "Couldn’t resume sign-in. Reopen your release and sign in again.",
+  "wallet-return": "Return to the tab where you selected your release to continue with TensorPass.",
   disabled: "Chat is unavailable on this site. You can still read all the release notes.",
   loading: "Loading AI Connect…",
   failed: "Couldn’t load AI Connect. Check your connection and try again.",
@@ -43,7 +44,8 @@ export class DomCompanionView implements CompanionView {
   }
 
   showStatus(status: CompanionStatus): void {
-    if (status === "sign-in-failed") document.title = "Sign-in failed · PocketRelease";
+    if (status === "wallet-return") document.title = "TensorPass · PocketRelease";
+    else if (status === "sign-in-failed") document.title = "Sign-in failed · PocketRelease";
     else if (this.#notes.hidden) document.title = "Release unavailable · PocketRelease";
     this.#status.classList.toggle("hint", status === "ready");
     this.#status.textContent = status === "ready" ? this.#hint : messages[status];

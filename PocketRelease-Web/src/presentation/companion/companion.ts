@@ -5,7 +5,7 @@ import type { Release } from "../../domain/model/release.ts";
 
 export type CompanionStatus =
   | Exclude<ReleaseResolution["kind"], "success">
-  | "disabled" | "loading" | "failed" | "ready" | "startup-failed" | "sign-in-failed";
+  | "disabled" | "loading" | "failed" | "ready" | "startup-failed" | "sign-in-failed" | "wallet-return";
 
 export interface CompanionView {
   showNotes(release: Release): void;

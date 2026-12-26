@@ -5,6 +5,7 @@ import { DomCompanionView } from "../presentation/companion/companion-view.ts";
 import { resolveChatConfig } from "./config/chat-config.ts";
 import { createAiConnectChat } from "./infrastructure/ai-connect/chat.ts";
 import { resumeSignIn } from "./infrastructure/ai-connect/sign-in.ts";
+import { bootstrapWallet } from "./infrastructure/ai-connect/wallet-landing.ts";
 import { resolveRelease } from "./resolve-release.ts";
 
 const view = new DomCompanionView();
@@ -13,6 +14,10 @@ async function start(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const ids = params.getAll("release");
   const config = resolveChatConfig(location, import.meta.env.VITE_TENSORPASS_SITE_KEY);
+  if (location.hash.startsWith("#tensorpass-bind=")) {
+    view.showStatus(await bootstrapWallet(config) ? "wallet-return" : "invalid-request");
+    return;
+  }
   if (config && ids.length === 0 && (params.has("code") || params.has("error"))) {
     if (!resumeSignIn()) view.showStatus("sign-in-failed");
     return;
