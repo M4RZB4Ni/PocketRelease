@@ -1,14 +1,21 @@
 import { expect, test } from "./fixtures.ts";
+import type { Page } from "@playwright/test";
 import type { ChatResponse, WalletChatParams, WalletProvider } from "@tensorpass/aiconnect";
 import releases from "../../PocketRelease-Shared/releases.json" with { type: "json" };
 
 // Only the provider is simulated. The component, transcript and tool loop run in the SDK.
-test("the SDK sends only the selected release to a simulated provider", async ({ page }) => {
-  await page.addInitScript(() => {
+for (const host of ["extension", "app"] as const) {
+  test(`the SDK isolates releases with a simulated ${host} provider`, async ({ page }) => {
+    await checkReleaseIsolation(page, host);
+  });
+}
+
+async function checkReleaseIsolation(page: Page, host: "extension" | "app") {
+  await page.addInitScript(walletHost => {
     const calls: WalletChatParams[] = [];
     const provider: WalletProvider = {
       isAIWallet: true,
-      host: "extension",
+      host: walletHost,
       onLink: () => () => {},
       async request(method, params, onEvent) {
         const model = "Test model";
@@ -31,7 +38,7 @@ test("the SDK sends only the selected release to a simulated provider", async ({
       },
     };
     Object.assign(window, { aiwallet: provider, testCalls: calls });
-  });
+  }, host);
 
   const chat = page.locator("aiconnect-chat");
   for (const { id, title, date, changes, questions } of releases) {
@@ -62,4 +69,4 @@ test("the SDK sends only the selected release to a simulated provider", async ({
   const demo = releases[0]!.id;
   await page.goto("/?release=" + demo);
   await expect(chat.getByText(/^Test response for /)).toHaveText([`Test response for ${demo}`]);
-});
+}
